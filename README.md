@@ -143,4 +143,7 @@ Serhii Kupriienko (@skupriienko) — https://github.com/skupriienko · https://s
 
 ## License
 
-Released under the [Creative Commons Attribution-ShareAlike 4.0 International License](LICENSE.txt).
+This repository is licensed separately for code and lexicon data:
+
+- **Code** (`src/ukrainian_sentiment/*.py`, `scripts/`, `tests/`, `example.py`): Released under the [MIT License](LICENSE-CODE.txt).
+- **Data** (`data/`, `sentiment_ua.csv`, `src/ukrainian_sentiment/data/`): Released under the [Creative Commons Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0)](LICENSE-DATA.txt).
