@@ -1,12 +1,12 @@
-# Ukrainian-Sentiment-Analysis
+# ukrainian-sentiment
 
-[![CI](https://github.com/skupriienko/Ukrainian-Sentiment-Analysis/actions/workflows/ci.yml/badge.svg)](https://github.com/skupriienko/Ukrainian-Sentiment-Analysis/actions/workflows/ci.yml)
+[![CI](https://github.com/skupriienko/ukrainian-sentiment/actions/workflows/ci.yml/badge.svg)](https://github.com/skupriienko/ukrainian-sentiment/actions/workflows/ci.yml)
 [![License: CC BY-SA 4.0](https://img.shields.io/badge/License-CC%20BY--SA%204.0-1e293b.svg?style=flat-square)](LICENSE.txt)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-1e293b.svg?style=flat-square&logo=python&logoColor=white)](pyproject.toml)
 
 ![Ukrainian_Sentiment_Analysis.png](Ukrainian_Sentiment_Analysis.png)
 
-A curated, categorized Ukrainian sentiment lexicon and zero-dependency Python sentiment analyzer for NLP, opinion mining, and text analytics.
+Raw translated sentiment lists break on Ukrainian negations (`не поганий`), apostrophe variants (`'`, `’`, `ʼ`), and machine-translation calques. `ukrainian-sentiment` provides a curated, linguistically categorized Ukrainian sentiment lexicon and zero-dependency rule-based analyzer for NLP, opinion mining, and text analytics.
 
 ## Key Features (v2.0)
 
@@ -40,14 +40,14 @@ A curated, categorized Ukrainian sentiment lexicon and zero-dependency Python se
 ### Install the Python Package
 
 ```bash
-pip install "git+https://github.com/skupriienko/Ukrainian-Sentiment-Analysis.git"
+pip install "git+https://github.com/skupriienko/ukrainian-sentiment.git"
 ```
 
 Or clone locally in editable mode:
 
 ```bash
-git clone https://github.com/skupriienko/Ukrainian-Sentiment-Analysis.git
-cd Ukrainian-Sentiment-Analysis
+git clone https://github.com/skupriienko/ukrainian-sentiment.git
+cd ukrainian-sentiment
 pip install -e .
 ```
 
@@ -74,12 +74,12 @@ import pandas as pd
 
 df = pd.read_csv("sentiment_ua.csv", sep=";")
 # Or fetch directly:
-# https://raw.githubusercontent.com/skupriienko/Ukrainian-Sentiment-Analysis/main/data/sentiment_core.csv
+# https://raw.githubusercontent.com/skupriienko/ukrainian-sentiment/main/data/sentiment_core.csv
 ```
 
 ### Integration with `Ukrainian-Stopwords`
 
-When combining with [`Ukrainian-Stopwords`](https://github.com/skupriienko/Ukrainian-Stopwords), keep negations so polarity reversal (`не гарний`, `не поганий`) remains intact:
+When combining with [`ukrainian-stopwords`](https://github.com/skupriienko/ukrainian-stopwords), keep negations so polarity reversal (`не гарний`, `не поганий`) remains intact:
 
 ```python
 from ukrainian_stopwords import get_stopwords, remove_stopwords, tokenize_ukrainian
@@ -124,6 +124,21 @@ ruff check .
 pyright
 pytest -v
 ```
+
+## Technical Architecture & Specialist Reference
+
+- **Source of Truth (`data/categories/*.txt`)**: Disjoint, NFC-normalized, lowercase Ukrainian polarity and modifier lists cleaned of calques, homoglyphs, and stopwords.
+- **Deterministic Build (`scripts/build_datasets.py`)**: Compiles category files into `data/sentiment_core.csv`, `data/sentiment_extended.csv`, `data/phrases_ua.csv`, `data/sentiment_ua.json`, `src/ukrainian_sentiment/data/sentiment_ua.json`, and root `sentiment_ua.csv`.
+- **Rule-Based Analyzer (`src/ukrainian_sentiment/_core.py`)**: Evaluates multi-word phrases, clause-bounded negations, intensifier/diminisher scaling, and conservative Ukrainian inflection matching with zero external dependencies.
+
+## When NOT to Use
+
+- Do not use a lexicon-based analyzer as a drop-in replacement for fine-tuned transformer classifiers on sarcastic, domain-jargon, or long-document discourse tasks.
+- Do not strip negations (`не`, `ні`, `ані`) in upstream preprocessing before calling `analyze_sentiment()`.
+
+## Maintainer
+
+Serhii Kupriienko (@skupriienko) — https://github.com/skupriienko · https://skupriienko.github.io/
 
 ## License
 

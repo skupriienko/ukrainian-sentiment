@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ukrainian-sentiment"
-version = "2.0.0"
-description = "Curated, categorized Ukrainian sentiment lexicon and zero-dependency sentiment analyzer."
+version = "2.0.1"
+description = "Eliminate noisy calques, broken apostrophes, and inverted negations in Ukrainian sentiment pipelines with a curated lexicon and rule-based analyzer."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "CC-BY-SA-4.0"
@@ -37,9 +37,9 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/skupriienko/Ukrainian-Sentiment-Analysis"
-Repository = "https://github.com/skupriienko/Ukrainian-Sentiment-Analysis"
-Issues = "https://github.com/skupriienko/Ukrainian-Sentiment-Analysis/issues"
+Homepage = "https://github.com/skupriienko/ukrainian-sentiment"
+Repository = "https://github.com/skupriienko/ukrainian-sentiment"
+Issues = "https://github.com/skupriienko/ukrainian-sentiment/issues"
 
 [project.optional-dependencies]
 dev = [
