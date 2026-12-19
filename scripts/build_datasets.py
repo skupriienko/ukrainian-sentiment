@@ -41,15 +41,11 @@ MODIFIER_CATEGORIES: tuple[str, ...] = (
 
 UNIGRAM_CATEGORIES: tuple[str, ...] = tuple(SENTIMENT_UNIGRAM_CATEGORIES) + MODIFIER_CATEGORIES
 ALL_CATEGORIES: tuple[str, ...] = (
-    tuple(SENTIMENT_UNIGRAM_CATEGORIES)
-    + tuple(PHRASE_CATEGORIES)
-    + MODIFIER_CATEGORIES
+    tuple(SENTIMENT_UNIGRAM_CATEGORIES) + tuple(PHRASE_CATEGORIES) + MODIFIER_CATEGORIES
 )
 
 _UK_UNIGRAM_RE = re.compile(r"^[а-яґєії]+(?:['-][а-яґєії]+)*$")
-_UK_PHRASE_RE = re.compile(
-    r"^[а-яґєії]+(?:['-][а-яґєії]+)*(?: [а-яґєії]+(?:['-][а-яґєії]+)*)+$"
-)
+_UK_PHRASE_RE = re.compile(r"^[а-яґєії]+(?:['-][а-яґєії]+)*(?: [а-яґєії]+(?:['-][а-яґєії]+)*)+$")
 
 
 def validate_category_file(path: Path, *, is_phrase: bool) -> list[str]:
@@ -148,9 +144,7 @@ def build_artifacts(repo_root: Path) -> dict[Path, str]:
     ]
     extended_pairs = core_pairs + extended_only_pairs
     phrase_pairs: list[tuple[str, int]] = [
-        (phrase, score)
-        for name, score in PHRASE_CATEGORIES.items()
-        for phrase in categories[name]
+        (phrase, score) for name, score in PHRASE_CATEGORIES.items() for phrase in categories[name]
     ]
     legacy_pairs = extended_pairs + phrase_pairs
 

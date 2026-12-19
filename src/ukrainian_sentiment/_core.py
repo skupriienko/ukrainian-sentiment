@@ -23,9 +23,7 @@ _APOSTROPHE_MAP: dict[ApostropheStyle, str] = {
     "typographic": "\u2019",
     "modifier": "\u02bc",
 }
-_TOKEN_RE = re.compile(
-    r"[0-9A-Za-zА-Яа-яҐґЄєІіЇї]+(?:['\u2019\u02bc-][0-9A-Za-zА-Яа-яҐґЄєІіЇї]+)*"
-)
+_TOKEN_RE = re.compile(r"[0-9A-Za-zА-Яа-яҐґЄєІіЇї]+(?:['\u2019\u02bc-][0-9A-Za-zА-Яа-яҐґЄєІіЇї]+)*")
 
 _CATEGORY_POLARITY: dict[str, int] = {
     "positive_core": 1,
@@ -249,9 +247,7 @@ def get_lexicon(
                 selected_names.append(phrase_cat)
 
     pairs = [
-        (entry, _CATEGORY_POLARITY[name])
-        for name in selected_names
-        for entry in available[name]
+        (entry, _CATEGORY_POLARITY[name]) for name in selected_names for entry in available[name]
     ]
     return _expand_apostrophes_dict(pairs, apostrophe)
 
