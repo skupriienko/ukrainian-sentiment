@@ -62,7 +62,7 @@ print(result.label, result.score, result.matches)
 
 # Quick scalar score
 print(score_text("Дуже гарна книга, щиро дякую!"))  # positive
-print(score_text("На жаль, сервіс жахливий."))     # negative
+print(score_text("На жаль, сервіс жахливий."))  # negative
 
 # Load lexicon dictionary (+1 / -1) without explicit profanity
 lexicon = get_lexicon("extended", include_phrases=True, include_profanity=False)
