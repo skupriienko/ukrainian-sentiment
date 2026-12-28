@@ -2,83 +2,112 @@
 
 ## Overview
 
-`ukrainian-sentiment` compiles disjoint, NFC-normalized Ukrainian polarity and modifier lists (`data/categories/*.txt`) deterministically via `scripts/build_datasets.py` into `core` (5,331), `extended` (5,477), `phrases` (179), `modifiers` (43), JSON, and backward-compatible semicolon CSV.
+`ukrainian-sentiment` is a curated, linguistically categorized Ukrainian sentiment lexicon and zero-dependency rule-based analyzer (`dependencies = []`, Python 3.10+). It solves three chronic failure modes in Ukrainian opinion mining: English machine-translation calques, inconsistent Unicode apostrophes (`'`, `’`, `ʼ`), and inverted clause polarity caused by unmodeled negations (`не поганий`, `не гарний`).
 
-## Failure Modes (FMEA)
+The repository enforces a strict **single source of truth** under `data/categories/*.txt`, compiled deterministically by `scripts/build_datasets.py` into tiered CSVs (`data/sentiment_core.csv`, `data/sentiment_extended.csv`, `data/phrases_ua.csv`), machine-readable JSON (`data/sentiment_ua.json` and `src/ukrainian_sentiment/data/sentiment_ua.json`), and a backward-compatible semicolon CSV (`sentiment_ua.csv`).
 
-| Failure Mode | Mitigation |
-| :--- | :--- |
-| Negation flips missed (`не поганий`) | Clause-bounded negation shifting in `_core.py` |
-| Upstream stopword stripping removes negations | Documented `keep_negations=True` integration with `ukrainian-stopwords` |
-| Profanity in formal analytics | Toggleable via `include_profanity=False` |
-
-## Pipeline & Data Flow
+## Dual-Plane Build & Runtime Architecture
 
 ```text
-  Input / Request / Raw Text / Manifest
-        |
-        v  1. Ingress Validation (Schema, Encoding, Boundary Checks)
-  Normalized Internal Representation (Typed Contracts / UTF-8)
-        |
-        v  2. Core Processing Plane (Deterministic Execution Engine)
-  Structured Output + Audit Metadata
-        |
-        v  3. Verification & Guardrail Gate (Idempotence, Parity, Egress Safety)
-  Consumer Surface (Python API / CLI / Static Dataset / CI Gate)
+  [BUILD PLANE]  data/categories/*.txt (UTF-8, no BOM, NFC, lowercase, ASCII ')
+                                   |
+                                   v
+                   scripts/build_datasets.py (--check in CI)
+                                   |
+         +-------------------------+-------------------------+
+         v                         v                         v
+  data/sentiment_*.csv    data/sentiment_ua.json    root sentiment_ua.csv
+  data/phrases_ua.csv     src/.../sentiment_ua.json (5,656 legacy rows)
+                                   |
+  [RUNTIME PLANE]                  v
+  Input Text ---> src/ukrainian_sentiment/_core.py (Zero-Dep Analyzer)
+                  1. Normalize apostrophes (', ’, ʼ) & case
+                  2. Match 179 multi-word phrases first
+                  3. Split clause punctuation boundaries
+                  4. Apply 43 modifiers (18 neg, 17 int, 8 dim)
+                  5. Match core (5,331) / extended (5,477) unigrams
+                                   |
+                                   v
+             Result(label, score, matches) | scalar score_text()
 ```
 
-## Module Responsibilities
+## Module & Dataset Responsibilities
 
-| Layer | Responsibility | Invariant |
+| Path / Symbol | Count / Spec | Responsibility |
 | :--- | :--- | :--- |
-| **Ingress / Parsing** | Normalize inputs, validate encodings and schemas | Fail-closed on malformed payloads |
-| **Core Engine** | Deterministic domain logic with minimal dependencies | Reproducible output for identical inputs |
-| **Verification / Tests** | Unit, contract, and regression checks | Zero unverified breaking changes |
-| **Documentation** | Reader-first README, architecture, and competitive research | Synced to live implementation |
+| `data/categories/positive_core.txt` | `1,744` entries | Standard literary/formal Ukrainian positive unigrams (`+1`). |
+| `data/categories/negative_core.txt` | `3,587` entries | Standard literary/formal Ukrainian negative unigrams (`-1`). |
+| `data/categories/positive_colloquial.txt` | `46` entries | Social-media/colloquial positive terms (`супер`, `класно`, `крутий`, `топ`, `кайф`, `вау`). |
+| `data/categories/negative_colloquial.txt` | `65` entries | Social-media/colloquial negative terms (`відстій`, `треш`, `крінж`, `лажа`, `халтура`). |
+| `data/categories/negative_profanity.txt` | `35` entries | Explicit profanity, toggleable via `include_profanity=False`. |
+| `data/categories/phrases_positive.txt` | `80` phrases | Idiomatic positive multi-word expressions (`без проблем`, `щиро дякую`). |
+| `data/categories/phrases_negative.txt` | `99` phrases | Idiomatic negative multi-word expressions (`на жаль`, `не рекомендую`). |
+| `data/categories/{negations,intensifiers,diminishers}.txt` | `18 / 17 / 8` (`43`) | Contextual polarity flipping and magnitude scaling modifiers. |
+| `scripts/build_datasets.py` | `--check` gate | Compiles disjoint NFC category lists into CSV and JSON artifacts deterministically. |
+| `src/ukrainian_sentiment/_core.py` | `analyze_sentiment()`, `score_text()`, `get_lexicon()` | Zero-dependency rule-based analyzer supporting phrases, clause-bounded negations, modifiers, and conservative inflection matching. |
 
-## AIAG-VDA FMEA Controls
+## Analyzer Scoring Pipeline
 
-| Failure Mode | Potential Effect | Severity | Detection / Control | Mitigation |
-| :--- | :--- | :-: | :--- | :--- |
-| Malformed input encoding | Silent parse corruption | High | Strict UTF-8 / schema validation | Reject early with explicit error |
-| Dependency / API drift | Broken downstream consumers | Medium | Automated CI / pytest checks | Pin contracts & semantic versioning |
-| Unintended data egress | Confidentiality risk | High | Boundary isolation & local-first defaults | Zero telemetry / strict quarantine |
-| Missing negation or apostrophe variant | Degraded NLP precision | Medium | Curated benchmark / unit regression suite | Preserve linguistic invariants |
-| Incomplete error context | Slow incident triage | Low | Structured diagnostics & docs | Actionable error messages |
+1. **Apostrophe Normalization:** Input text and lexicon entries are matched seamlessly across ASCII `'`, typographic `’`, and modifier letter `ʼ`.
+2. **Multi-Word Phrase Precedence:** Idiomatic expressions (`без проблем`, `на жаль`, `не рекомендую`) are evaluated before unigrams so component words do not double-count or flip incorrectly.
+3. **Clause Boundary Isolation:** Punctuation resets active modifier windows so a negation in clause A does not invert sentiment in clause B.
+4. **Contextual Modifier Window:**
+   - **Negations (`18`):** Flip polarity (`не гарний` -> negative, `не поганий` -> positive).
+   - **Intensifiers (`17`):** Amplify polarity (`дуже гарний`, `надзвичайно надійний`).
+   - **Diminishers (`8`):** Dampen polarity (`трохи сумний`, `частково`).
+5. **Conservative Inflection Matching:** Handles common Ukrainian morphological endings without requiring an external lemmatizer or neural model.
 
-## Operational Notes
+## Licensing Separation
 
-- **Zero unplanned side effects:** Prefer read-only inspection and explicit opt-in mutations.
-- **Reproducibility:** Keep builds, tests, and validation deterministic across Linux, WSL2, and macOS.
-- **Maintainability:** Document architectural decisions and trade-offs alongside executable tests.
-- **Security:** Never embed credentials, tokens, or personal absolute paths in documentation or source files.
-- **Verification:** Run repository test suites before publishing or tagging releases.
+- **Code** (`src/ukrainian_sentiment/*.py`, `scripts/`, `tests/`, `example.py`): **MIT License** (`LICENSE-CODE.txt`).
+- **Data** (`data/`, `sentiment_ua.csv`, `src/ukrainian_sentiment/data/`): **CC BY-SA 4.0** (`LICENSE-DATA.txt`).
 
-See [docs/COMPETITIVE_RESEARCH.md](COMPETITIVE_RESEARCH.md) for ecosystem positioning.
+## AIAG-VDA FMEA Table
 
-## Reliability & Maintainability Checklist
+| Failure Mode | Potential Effect | Severity | Cause | Occurrence | Detection | Mitigation |
+| :--- | :--- | :---: | :--- | :---: | :--- | :--- |
+| Upstream stopword removal strips negations | `не поганий` misclassified as negative | 9 | Using stopword list without `keep_negations=True` | 4 | Integration tests | Document `ukrainian-stopwords` `keep_negations=True` pattern in README |
+| Mixed Unicode apostrophes (`'`, `’`, `ʼ`) | Missed lexicon match on valid words | 7 | Copy-pasted web/social text | 4 | Unit tests | Built-in apostrophe normalization in `_core.py` |
+| Profanity leaks into formal reports | Brand/policy violation in analytics | 6 | Default extended tier includes profanity | 3 | API parameter guard | Expose `include_profanity=False` in `get_lexicon()` |
+| Drift between `data/categories/` and CSV/JSON | Stale packaged lexicon | 7 | Manual edit to generated CSV | 2 | CI `build_datasets.py --check` | Regenerate exclusively via `scripts/build_datasets.py` |
+| Sarcasm / code-switching misclassified | Lower F1 on ambiguous social posts | 6 | Inherent limit of rule-based lexicons | 4 | Benchmark awareness | Document transformer alternatives (`Ukr-RoBERTa`, `COSMUS`) in `When NOT to Use` |
 
-- Verify deterministic output across repeated invocations with identical inputs.
-- Enforce strict UTF-8 decoding and fail-closed schema validation at ingress.
-- Keep zero telemetry, zero hidden network calls, and zero hardcoded absolute paths.
-- Run the repository test suite (`pytest -q`) before every release tag.
-- Keep `README.md`, `docs/ARCHITECTURE.md`, and `docs/COMPETITIVE_RESEARCH.md` synced to live code.
-- Maintain clear separation between core domain logic and optional external adapters.
-- Document breaking changes and migration steps in `CHANGELOG.md` when applicable.
-- Confirm zero private identifiers or credentials exist in public-facing documentation.
-- Preserve existing APIs, licenses, and attribution notices across doc updates.
-- Review FMEA controls whenever new external integrations or formats are added.
+## Integration with `ukrainian-stopwords`
 
-## Verification Commands
+```python
+from ukrainian_stopwords import get_stopwords, remove_stopwords, tokenize_ukrainian
+from ukrainian_sentiment import analyze_sentiment
 
-- `pytest -q` — Run automated unit and integration tests.
-- `ruff check .` — Verify lint hygiene and style compliance.
-- `mypy --strict src` — Verify strict static type safety where configured.
-- Keep CI green prior to tagging or exporting releases.
+stopwords = get_stopwords("core", keep_negations=True)
+tokens = remove_stopwords(tokenize_ukrainian("Це не поганий товар"), stopwords=stopwords)
+result = analyze_sentiment(" ".join(tokens))
+```
 
-## Change Management Notes
+## Operational Boundaries & Non-Goals
 
-- Track architectural decisions alongside code changes for long-term auditability.
-- Prefer small, reversible two-way-door edits over sweeping speculative refactors.
-- Document explicit non-goals in `When NOT to Use` to prevent scope creep.
-- Re-audit boundary isolation whenever directory layouts or pack manifests change.
+- **Not a Transformer Classifier:** Cannot reliably detect deep sarcasm, subtle irony, or heavy Ukrainian–Russian code-switching (`COSMUS` corpus tasks) where fine-tuned `Ukr-RoBERTa` or `XLM-RoBERTa` excels.
+- **Not a Morphological Lemmatizer:** Uses conservative inflection matching rather than full dictionary lookup (`brown-uk/dict_uk` / VESUM).
+
+## Verification Strategy
+
+- `python scripts/build_datasets.py --check` verifies reproducible compilation from `data/categories/*.txt`.
+- `ruff check .`, `pyright`, and `pytest -v` enforce formatting, typing, and unit/integration accuracy.
+
+## Compatibility & Runtime Matrix
+
+| Environment | Support | Notes |
+| :--- | :--- | :--- |
+| Python 3.10–3.13 | Primary | Zero third-party runtime dependencies (`dependencies = []`) |
+| `pandas` / Raw CSV | Supported | `sentiment_ua.csv` (`;`-delimited, no BOM) or `data/sentiment_core.csv` |
+| Typed API | Supported | Ships `py.typed`, verified with `pyright` |
+| Offline / Air-Gapped | Supported | Packaged JSON via `importlib.resources` |
+
+## Detailed Category Hygiene Rules
+
+- Every entry in `data/categories/*.txt` is lowercase, UTF-8 without BOM, NFC-normalized, and uses ASCII apostrophes (`'`).
+- Source lists are strictly disjoint so no word carries conflicting `+1` and `-1` polarity simultaneously.
+- Profanity entries are isolated in `negative_profanity.txt` so callers can pass `include_profanity=False`.
+- Multi-word phrases (`80` positive, `99` negative) live in separate files so unigram matching never splits idiomatic polarity.
+- Contextual modifiers (`18` negations, `17` intensifiers, `8` diminishers) are curated independently from polarity lists.
+- Legacy root `sentiment_ua.csv` (`5,656` entries) is regenerated automatically for backward compatibility with older scripts.
+- Continuous integration runs `python scripts/build_datasets.py --check`, `ruff check .`, `pyright`, and `pytest -v`.

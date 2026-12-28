@@ -140,13 +140,15 @@ pytest -v
 
 ## Competitive Comparison Matrix
 
-| Dimension | Translated Flat Lexicons | Neural Pipelines (`spaCy uk`, `Stanza`) | `ukrainian-sentiment` |
-| :--- | :--- | :--- | :--- |
-| Zero-Dependency Rule-Based Polarity | No | Heavy ML deps | Yes (`core` 5,331 / `extended` 5,477 / `phrases` 179) |
-| Negation / Intensifier Modifiers | No | Model-dependent | Built-in (`43` modifiers) |
-| Apostrophe Variants (`'`, `’`, `ʼ`) | Manual | Tokenizer-dependent | Built-in |
+| Dimension | `ukrainian-sentiment` | `lang-uk/tone-dict-uk` | `NLTK VADER` / `TextBlob` | `Ukr-RoBERTa` / `XLM-RoBERTa` |
+| :--- | :--- | :--- | :--- | :--- |
+| Zero-dependency Python runtime | Yes (`dependencies = []`) | Raw TSV only | English-only lexicons | Requires PyTorch + Transformers |
+| Curated Ukrainian polarity entries | `core` 5,331 / `extended` 5,477 / `phrases` 179 | ~3k TSV words (`-2..+2`) | Not native for Ukrainian | Learned weights (no lexicon) |
+| Negation / intensifier modifiers | Built-in (`43` modifiers) | None | English rules only | Contextual self-attention |
+| Apostrophe variants (`'`, `’`, `ʼ`) | Built-in | Manual | N/A | Tokenizer-dependent |
+| Sarcasm / code-switching (`COSMUS`) | Lexicon limit | None | None | Strong when fine-tuned |
 
-See [docs/COMPETITIVE_RESEARCH.md](docs/COMPETITIVE_RESEARCH.md) for comparisons with `lang-uk`/`VESUM` (`brown-uk/dict_uk`), `stopwords-iso`, `NLTK`, `spaCy uk`, and `Stanza`.
+See [docs/COMPETITIVE_RESEARCH.md](docs/COMPETITIVE_RESEARCH.md) for primary sources including `lang-uk/tone-dict-uk`, `COSMUS` (UNLP 2025, `2025.unlp-1.18`), `EmoBench-UA`, `Ukr-RoBERTa`, and `XLM-RoBERTa`.
 
 ## When NOT to Use
 
