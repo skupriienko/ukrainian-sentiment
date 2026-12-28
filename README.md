@@ -7,7 +7,11 @@
 
 ![Ukrainian_Sentiment_Analysis.png](Ukrainian_Sentiment_Analysis.png)
 
-Raw translated sentiment lists break on Ukrainian negations (`не поганий`), apostrophe variants (`'`, `’`, `ʼ`), and machine-translation calques. `ukrainian-sentiment` provides a curated, linguistically categorized Ukrainian sentiment lexicon and zero-dependency rule-based analyzer for NLP, opinion mining, and text analytics.
+Zero-dependency Ukrainian sentiment lexicon with unigrams, multi-word phrases, and context modifiers.
+
+## The Problem
+
+General-purpose sentiment lexicons suffer from machine-translation calques, Russianisms, homoglyphs, and missing negation/modifier handling on Ukrainian text.
 
 ## Key Features (v2.0)
 
@@ -36,7 +40,9 @@ Raw translated sentiment lists break on Ukrainian negations (`не погани�
 
 ---
 
-## Installation & Quickstart
+## Quickstart
+
+Install `ukrainian-sentiment` or load the UTF-8 CSV/JSON lexicons directly in Python 3.10+.
 
 ### Install the Python Package
 
@@ -131,6 +137,16 @@ pytest -v
 - **Source of Truth (`data/categories/*.txt`)**: Disjoint, NFC-normalized, lowercase Ukrainian polarity and modifier lists cleaned of calques, homoglyphs, and stopwords.
 - **Deterministic Build (`scripts/build_datasets.py`)**: Compiles category files into `data/sentiment_core.csv`, `data/sentiment_extended.csv`, `data/phrases_ua.csv`, `data/sentiment_ua.json`, `src/ukrainian_sentiment/data/sentiment_ua.json`, and root `sentiment_ua.csv`.
 - **Rule-Based Analyzer (`src/ukrainian_sentiment/_core.py`)**: Evaluates multi-word phrases, clause-bounded negations, intensifier/diminisher scaling, and conservative Ukrainian inflection matching with zero external dependencies.
+
+## Competitive Comparison Matrix
+
+| Dimension | Translated Flat Lexicons | Neural Pipelines (`spaCy uk`, `Stanza`) | `ukrainian-sentiment` |
+| :--- | :--- | :--- | :--- |
+| Zero-Dependency Rule-Based Polarity | No | Heavy ML deps | Yes (`core` 5,331 / `extended` 5,477 / `phrases` 179) |
+| Negation / Intensifier Modifiers | No | Model-dependent | Built-in (`43` modifiers) |
+| Apostrophe Variants (`'`, `’`, `ʼ`) | Manual | Tokenizer-dependent | Built-in |
+
+See [docs/COMPETITIVE_RESEARCH.md](docs/COMPETITIVE_RESEARCH.md) for comparisons with `lang-uk`/`VESUM` (`brown-uk/dict_uk`), `stopwords-iso`, `NLTK`, `spaCy uk`, and `Stanza`.
 
 ## When NOT to Use
 
